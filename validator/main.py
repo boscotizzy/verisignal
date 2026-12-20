@@ -24,7 +24,12 @@ from subnet.protocol import (
     sign_model_payload,
     verify_model_payload,
 )
-from validator.oracle import build_replay_snapshot
+from validator.oracle import (
+    build_replay_snapshot,
+    fetch_live_snapshot,
+    fetch_settlement_prices,
+    settle_targets,
+)
 
 
 def build_consensus_snapshot(
@@ -126,7 +131,7 @@ class VeriSignalValidator:
         latencies_ms: dict[int, float] = {}
         arrival_order_ms: dict[int, float] = {}
 
-        with httpx.Client(timeout=self.config.query_timeout_seconds) as client:
+        with httpx.Client(timeout=self.config.query_timeout_seconds, trust_env=False) as client:
             for ep in endpoints:
                 if not ep.is_serving:
                     continue
@@ -150,6 +155,123 @@ class VeriSignalValidator:
                     continue
 
         return predictions, latencies_ms, arrival_order_ms
+
+
+    def _score_and_publish(
+        self,
+        snap,
+        targets: dict[str, list[float]],
+        endpoints: list[NeuronEndpoint],
+        predictions: dict[int, RiskPrediction],
+        latencies_ms: dict[int, float],
+        arrival_ms: dict[int, float],
+        submit_on_chain: bool,
+    ) -> ConsensusSnapshot:
+        assets = list(self.config.assets)
+        miner_vectors = {
+            uid: np.array(pred.flattened_vector(assets), dtype=float)
+            for uid, pred in predictions.items()
+        }
+        miner_hotkeys = {ep.uid: ep.hotkey for ep in endpoints}
+        target_vec = np.array([v for asset in assets for v in targets[asset]], dtype=float)
+        epoch_results, self.prev_ema = compute_epoch_weights(
+            miner_vectors=miner_vectors,
+            miner_hotkeys=miner_hotkeys,
+            target_vector=target_vec,
+            latencies_ms=latencies_ms,
+            arrival_order_ms=arrival_ms,
+            prev_ema=self.prev_ema,
+            ema_alpha=self.config.ema_alpha,
+            similarity_threshold=self.config.similarity_threshold,
+            penalty_strength=self.config.similarity_penalty_strength,
+        )
+        weights_by_uid = {r.uid: r.weight for r in epoch_results}
+        miner_rows = [
+            {
+                "uid": r.uid,
+                "hotkey": r.hotkey,
+                "model_family": predictions[r.uid].model_family if r.uid in predictions else "offline",
+                "brier_loss": r.brier_loss,
+                "log_loss": r.log_loss,
+                "proper_skill": r.proper_skill,
+                "timeliness": r.timeliness,
+                "uniqueness": r.uniqueness,
+                "ema_score": r.ema_score,
+                "weight": r.weight,
+                "clone_cluster": r.flagged_clone_cluster,
+            }
+            for r in epoch_results
+        ]
+        consensus = build_consensus_snapshot(
+            round_id=snap.round_id,
+            netuid=self.config.netuid,
+            network=self.config.network,
+            snapshot_hash=snap.snapshot_hash,
+            data_source=snap.source,
+            assets=assets,
+            horizon_seconds=self.config.horizon_seconds,
+            predictions=predictions,
+            weights_by_uid=weights_by_uid,
+            miner_rows=miner_rows,
+        )
+        state_path = Path(self.config.state_file)
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(json.dumps(consensus.model_dump(), indent=2), encoding="utf-8")
+        if submit_on_chain and self.chain is not None and epoch_results:
+            result = self.chain.submit_weights(
+                wallet=self.wallet,
+                netuid=self.config.netuid,
+                uids=[r.uid for r in epoch_results],
+                weights=[r.weight for r in epoch_results],
+                force_commit_reveal=False,
+            )
+            print(f"submit_weights netuid={self.config.netuid} success={getattr(result, 'success', result)}")
+        return consensus
+
+    def run_live_round(
+        self,
+        endpoints: list[NeuronEndpoint],
+        submit_on_chain: bool = False,
+        horizon_seconds: int | None = None,
+        sleep_fn=time.sleep,
+    ) -> ConsensusSnapshot:
+        """Delayed horizon live round.
+
+        Query miners at T on a live snapshot, wait the horizon, settle ground
+        truth from realized prices at T plus horizon, score with strictly
+        proper rules, publish consensus, optionally submit weights on chain.
+        Falls back to a labelled replay round when every live feed fails.
+        """
+        assets = list(self.config.assets)
+        horizon = int(horizon_seconds or self.config.horizon_seconds)
+        live = fetch_live_snapshot(assets)
+        if live is None:
+            print("live feeds unreachable, running labelled replay round")
+            return self.run_replay_round(round_idx=int(time.time()) % 100000, endpoints=endpoints, submit_on_chain=False)
+        snap = live.snapshot
+        query = RiskQuery(
+            round_id=snap.round_id,
+            timestamp_utc=snap.timestamp_utc,
+            horizon_seconds=horizon,
+            assets=assets,
+            market_snapshot_hash=snap.snapshot_hash,
+            market_context=snap.features_by_asset,
+            validator_hotkey=self.wallet.hotkeypub.ss58_address,
+        )
+        query.signature_hex = sign_model_payload(self.wallet.hotkey, query.unsigned_dict())
+        predictions, latencies_ms, arrival_ms = self.query_endpoints(endpoints, query)
+        print(f"live round {snap.round_id} sources={live.sources} predictions={sorted(predictions)}")
+        settle_at = int(time.time()) + horizon
+        if horizon > 0:
+            sleep_fn(horizon)
+        end_prices = fetch_settlement_prices(assets, settle_timestamp=settle_at)
+        missing = [a for a in assets if a not in end_prices or a not in live.prices]
+        if missing:
+            print(f"settlement prices missing for {missing}, those rows settle uninformative")
+        targets = settle_targets(assets, live.prices, end_prices, snap.features_by_asset)
+        return self._score_and_publish(
+            snap, targets, endpoints, predictions, latencies_ms, arrival_ms, submit_on_chain
+        )
 
     def run_replay_round(
         self,

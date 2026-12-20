@@ -20,12 +20,12 @@ DEFAULT_ASSETS: tuple[str, ...] = (
 class SubnetConfig:
     """Runtime settings for VeriSignal validator, miners, and gateway."""
 
-    network: str = os.getenv("VERISIGNAL_NETWORK", "ws://127.0.0.1:9944")
-    netuid: int = int(os.getenv("VERISIGNAL_NETUID", "2"))
-    wallet_name: str = os.getenv("VERISIGNAL_WALLET_NAME", "verisignal-local-val")
+    network: str = os.getenv("VERISIGNAL_NETWORK", "wss://test.finney.opentensor.ai:443")
+    netuid: int = int(os.getenv("VERISIGNAL_NETUID", "710"))
+    wallet_name: str = os.getenv("VERISIGNAL_WALLET_NAME", "verisignal-testnet")
     wallet_hotkey: str = os.getenv("VERISIGNAL_WALLET_HOTKEY", "default")
-    wallet_path: str = os.getenv("VERISIGNAL_WALLET_PATH", "/tmp/verisignal-localnet-wallets")
-    localnet_host_override: str | None = os.getenv("VERISIGNAL_LOCALNET_HOST_OVERRIDE", "127.0.0.1")
+    wallet_path: str = os.getenv("VERISIGNAL_WALLET_PATH", "~/.bittensor/wallets")
+    localnet_host_override: str | None = os.getenv("VERISIGNAL_LOCALNET_HOST_OVERRIDE") or None
     horizon_seconds: int = int(os.getenv("VERISIGNAL_HORIZON_SECONDS", "300"))
     query_timeout_seconds: float = float(os.getenv("VERISIGNAL_QUERY_TIMEOUT", "4.0"))
     ema_alpha: float = float(os.getenv("VERISIGNAL_EMA_ALPHA", "0.30"))

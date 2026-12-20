@@ -1,5 +1,8 @@
 # VeriSignal: Checkpoint #1 Project Proposal
 
+> Update Dec 20, 2026: this Checkpoint 1 document is historical. VeriSignal is registered on Bittensor Testnet as NetUID 710 since Dec 13, 2026. Checkpoint 2 close is Dec 22, 2026, 15:59 UTC+8, which is 08:59 WAT. Current submission text: docs/CHECKPOINT_2_SUBMISSION.md.
+
+
 > Track: Bittensor Hackathon Track 1, Build a Subnet ($11,000 USDC pool).
 > Target Checkpoint #1 Deadline: 2026-12-06 15:59 UTC.
 > License: MIT (100% fresh original codebase).
@@ -101,7 +104,7 @@ These are local results. Gate 1 independent verification cleared on 2026-12-06: 
 | **Nov 29 to Dec 5 (Week 1)** | Tayo, Simi, Ukwx0x | Fresh MIT repo, localnet Docker bootstrap (`subtensor-localnet:testnet`), burner Testnet wallet, Checkpoint #1 proposal draft, and Testnet TAO request. **Gate 1 (Dec 5):** Ukwx0x verifies Checkpoint #1 package and Day 5 Testnet TAO go/pivot check. |
 | **Dec 6 (15:59 UTC)** | Founder / Ukwx0x | Submit verified **Checkpoint #1 Project Proposal** on HackQuest, only after Gate 1 clears. If Gate 1 has not cleared, hold and escalate. |
 | **Dec 6 to Dec 20 (Weeks 2 to 3), held until Gate 1 clears** | Tayo, Simi | Live public market feed oracle (Binance, CoinGecko, DeFiLlama) plus Blockmachine SN19 on-chain RPC, with replay snapshots; full delayed-horizon validator loop with live CRv4 weight submission; 3 reference + 3 adversarial miners with automated chart outputs; small Linux VPS provisioned; live Testnet `NetUID` registered and serving 24/7. **Gate 2 (Dec 20):** Ukwx0x verifies live Testnet `NetUID`, validator weight updates, and sim metrics. |
-| **Dec 22 (15:59 UTC)** | Founder / Ukwx0x | Submit **Checkpoint #2 Working Prototype** on HackQuest. |
+| **Dec 22 (15:59 UTC+8, 08:59 WAT)** | Founder / Ukwx0x | Submit **Checkpoint #2 Working Prototype** on HackQuest. |
 | **Dec 21 to Jan 7 (Weeks 4 to 5)** | Tayo, Simi | Productionize REST + MCP Agent Query Gateway with graceful fallback and rate limiting; deploy static Live Telemetry Dashboard (GitHub Pages or Vercel, $0); finalize Simi's GTM & Mainnet Economics pitch; complete 3-command Quickstart, judge-ready `README.md`, and 3-minute live demo script. |
 | **Jan 8 to Jan 10 (Week 6)** | Tayo, Ukwx0x | Execute 72-hour continuous Testnet stability soak test; record live demo video (zero mocked flows); **Gate 3 (Jan 9):** Ukwx0x fresh-clone audit, secret/history scan, and Testnet `NetUID` live verification; early final submission on **Jan 10** (48h before Jan 12 15:59 UTC lock). |
 
