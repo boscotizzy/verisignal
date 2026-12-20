@@ -93,6 +93,10 @@ def main() -> int:
         if not result.success:
             return 1
 
+    # Subnet must be started before staking, otherwise AddStake fails with
+    # SubToken disabled. StartCall is owner signed and idempotent in effect.
+    start = bridge.client.execute(bt.StartCall(netuid=cfg.netuid), validator, shielded=False)
+    print(f"start subnet success={start.success} {start.message}")
     neurons = bridge.fetch_neurons(cfg.netuid)
     by_hotkey = {n.hotkey: n for n in neurons}
     val_neuron = by_hotkey.get(validator.hotkeypub.ss58_address)

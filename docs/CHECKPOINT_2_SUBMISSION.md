@@ -63,3 +63,20 @@ signals for perpetuals desks, then a public risk index.
 See README testnet quickstart. Dry run first:
 python scripts/bootstrap_testnet.py
 Then serve miners, run one live validator round, check the gateway.
+
+## Live evidence, Dec 20, 2026
+
+- Neurons: UID 0 validator with permit, UIDs 1 to 6 miners, ensemble,
+  baseline, regime, lazy constant, delayed copier, Sybil clone.
+- Miner axons announced on chain at ports 8091 to 8096, blocks 8,702,938
+  to 8,702,953. Inbound reachability from outside the serving host is not
+  yet proven, the validator currently queries them on the same host.
+- Subnet started and validator staked 0.2 tTAO, Dec 20.
+- First live round live-1797779798, live_public sources, 6 of 6 signed
+  predictions, weights submitted on chain with success, validator
+  LastUpdate block 8,702,967. Commit reveal is enabled, reveal period
+  1 epoch, tempo 360 blocks, so revealed weights land after the epoch.
+- Round weights: ensemble 0.2573, baseline 0.2508, regime 0.2484,
+  lazy constant 0.0, delayed copier 0.2348, Sybil clone 0.0087.
+- Tests: 10 passed on a fresh clone. Adversarial sim reproduces,
+  honest 0.954513, adversaries 0.045487.

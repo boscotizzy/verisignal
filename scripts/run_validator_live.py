@@ -51,8 +51,11 @@ def main() -> int:
     args = parser.parse_args()
 
     cfg = SubnetConfig()
+    host_override = os.getenv("VERISIGNAL_HOST_OVERRIDE") or None
     if os.getenv("VERISIGNAL_LOCAL_ENDPOINTS"):
-        cfg = SubnetConfig(localnet_host_override="127.0.0.1")
+        host_override = "127.0.0.1"
+    if host_override:
+        cfg = SubnetConfig(localnet_host_override=host_override)
     wallet_path = os.path.expanduser(cfg.wallet_path)
     Path(wallet_path).mkdir(parents=True, exist_ok=True)
     wallet = bw.Wallet(name=cfg.wallet_name, hotkey=cfg.wallet_hotkey, path=wallet_path)
